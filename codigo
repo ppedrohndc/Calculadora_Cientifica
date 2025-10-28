@@ -1,0 +1,408 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+#define MAX_HISTORICO 50 // limite do histórico de operações
+
+// Struct para armazenar dados de cada operação
+typedef struct {
+    char tipo[30];     // tipo de operação (ex: "soma", "divisão", etc.)
+    double a, b;       // operandos
+    double resultado;  // resultado obtido
+    int id;            // identificador único da operação
+} Operacao;
+
+/* ========================================================
+   FUNÇÕES BÁSICAS
+   ======================================================== */
+double soma(double a, double b) { return a + b; }
+double subtracao(double a, double b) { return a - b; }
+double multiplicacao(double a, double b) { return a * b; }
+double divisao(double a, double b, int *erro) {
+    if (b == 0) { *erro = 1; return 0; } // evita divisão por zero
+    *erro = 0;
+    return a / b;
+}
+
+/* ========================================================
+   FUNÇÕES AVANÇADAS (matemática geral)
+   ======================================================== */
+
+// Potência
+double potencia(double base, double expoente) { return pow(base, expoente); }
+
+// Raiz quadrada (com verificação de número negativo)
+double raiz_quadrada(double x, int *erro) {
+    if (x < 0) { *erro = 1; return 0; }
+    *erro = 0;
+    return sqrt(x);
+}
+
+// Fatorial (limitado para evitar overflow)
+double fatorial(int n, int *erro) {
+    if (n < 0 || n > 20) { *erro = 1; return 0; }
+    *erro = 0;
+    double res = 1;
+    for (int i = 2; i <= n; i++) res *= i;
+    return res;
+}
+
+// Média de um vetor
+double media(double arr[], int n) {
+    double soma = 0;
+    for (int i = 0; i < n; i++) soma += arr[i];
+    return soma / n;
+}
+
+// Mediana (com ordenação simples)
+double mediana(double arr[], int n) {
+    for (int i = 0; i < n - 1; i++)
+        for (int j = i + 1; j < n; j++)
+            if (arr[i] > arr[j]) {
+                double tmp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = tmp;
+            }
+    if (n % 2 == 0) return (arr[n/2 - 1] + arr[n/2]) / 2.0;
+    else return arr[n/2];
+}
+
+// Desvio padrão
+double desvio_padrao(double arr[], int n) {
+    double m = media(arr, n);
+    double soma = 0;
+    for (int i = 0; i < n; i++)
+        soma += pow(arr[i] - m, 2);
+    return sqrt(soma / n);
+}
+
+// Máximo e mínimo em um vetor
+double maximo(double arr[], int n) {
+    double m = arr[0];
+    for (int i = 1; i < n; i++)
+        if (arr[i] > m) m = arr[i];
+    return m;
+}
+
+double minimo(double arr[], int n) {
+    double m = arr[0];
+    for (int i = 1; i < n; i++)
+        if (arr[i] < m) m = arr[i];
+    return m;
+}
+
+// Máximo divisor comum (MDC)
+int mdc(int a, int b) {
+    return (b == 0) ? a : mdc(b, a % b);
+}
+
+// Mínimo múltiplo comum (MMC)
+int mmc(int a, int b) {
+    return (a * b) / mdc(a, b);
+}
+
+// Logaritmo natural (com tratamento)
+double logaritmo(double x, int *erro) {
+    if (x <= 0) { *erro = 1; return 0; }
+    *erro = 0;
+    return log(x);
+}
+
+// Funções trigonométricas (graus → radianos)
+double seno(double graus) { return sin(graus * M_PI / 180.0); }
+double cosseno(double graus) { return cos(graus * M_PI / 180.0); }
+double tangente(double graus, int *erro) {
+    double rad = graus * M_PI / 180.0;
+    if (cos(rad) == 0) { *erro = 1; return 0; } // tan indefinida
+    *erro = 0;
+    return tan(rad);
+}
+
+// Conversões de ângulo
+double rad_para_graus(double rad) { return rad * (180.0 / M_PI); }
+double graus_para_rad(double graus) { return graus * (M_PI / 180.0); }
+
+/* ========================================================
+   MATRIZES (2x2 ou 3x3)
+   ======================================================== */
+
+// Soma de matrizes
+void soma_matriz(double A[3][3], double B[3][3], double R[3][3], int n) {
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            R[i][j] = A[i][j] + B[i][j];
+}
+
+// Multiplicação de matrizes
+void mult_matriz(double A[3][3], double B[3][3], double R[3][3], int n) {
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) {
+            R[i][j] = 0;
+            for (int k = 0; k < n; k++)
+                R[i][j] += A[i][k] * B[k][j];
+        }
+}
+
+/* ========================================================
+   HISTÓRICO DE OPERAÇÕES
+   ======================================================== */
+
+// Adiciona uma operação ao histórico
+void adicionar_historico(Operacao hist[], int *count, const char *tipo,
+                         double a, double b, double resultado) {
+    if (*count < MAX_HISTORICO) {
+        strcpy(hist[*count].tipo, tipo);
+        hist[*count].a = a;
+        hist[*count].b = b;
+        hist[*count].resultado = resultado;
+        hist[*count].id = *count + 1;
+        (*count)++;
+    } else {
+        printf("Histórico cheio! Operação não registrada.\n");
+    }
+}
+
+// Exibe o histórico de operações
+void exibir_historico(Operacao hist[], int count) {
+    printf("\n=== HISTÓRICO ===\n");
+    if (count == 0) {
+        printf("Nenhuma operação registrada.\n");
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        printf("[%d] %s (%.2f, %.2f) = %.2f\n",
+               hist[i].id, hist[i].tipo, hist[i].a, hist[i].b, hist[i].resultado);
+    }
+}
+
+/* ========================================================
+   FUNÇÕES DE ENTRADA COM VALIDAÇÃO
+   ======================================================== */
+double ler_double(const char *msg) {
+    double val;
+    printf("%s", msg);
+    while (scanf("%lf", &val) != 1) {
+        printf("Entrada inválida. Tente novamente: ");
+        while (getchar() != '\n'); // limpa buffer
+    }
+    return val;
+}
+
+int ler_int(const char *msg) {
+    int val;
+    printf("%s", msg);
+    while (scanf("%d", &val) != 1) {
+        printf("Entrada inválida. Tente novamente: ");
+        while (getchar() != '\n');
+    }
+    return val;
+}
+
+/* ========================================================
+   MENU PRINCIPAL
+   ======================================================== */
+int main() {
+    Operacao historico[MAX_HISTORICO];
+    int qtd_hist = 0;
+    int opcao, erro;
+    double a, b, res;
+
+    do {
+        // Exibe o menu principal
+        printf("\n==CALCULADORA CIENTÍFICA==\n");
+        printf("1. Soma\n2. Subtração\n3. Multiplicação\n4. Divisão\n");
+        printf("5. Potência\n6. Raiz quadrada\n7. Fatorial\n8. Média\n");
+        printf("9. Mediana\n10. Desvio padrão\n11. Máximo\n12. Mínimo\n");
+        printf("13. MDC/MMC\n14. Logaritmo\n15. Trigonometria\n16. Conversão ângulos\n");
+        printf("17. Soma de matrizes\n18. Multiplicação de matrizes\n");
+        printf("19. Ver histórico\n0. Sair\n");
+        printf("Escolha: ");
+        scanf("%d", &opcao);
+
+        switch (opcao) {
+            case 1:
+                a = ler_double("A: "); b = ler_double("B: ");
+                res = soma(a, b);
+                printf("Resultado = %.2f\n", res);
+                adicionar_historico(historico, &qtd_hist, "Soma", a, b, res);
+                break;
+
+            case 2:
+                a = ler_double("A: "); b = ler_double("B: ");
+                res = subtracao(a, b);
+                printf("Resultado = %.2f\n", res);
+                adicionar_historico(historico, &qtd_hist, "Subtração", a, b, res);
+                break;
+
+            case 3:
+                a = ler_double("A: "); b = ler_double("B: ");
+                res = multiplicacao(a, b);
+                printf("Resultado = %.2f\n", res);
+                adicionar_historico(historico, &qtd_hist, "Multiplicação", a, b, res);
+                break;
+
+            case 4:
+                a = ler_double("A: "); b = ler_double("B: ");
+                res = divisao(a, b, &erro);
+                if (!erro) {
+                    printf("Resultado = %.2f\n", res);
+                    adicionar_historico(historico, &qtd_hist, "Divisão", a, b, res);
+                } else printf("Erro: divisão por zero!\n");
+                break;
+
+            case 5:
+                a = ler_double("Base: "); b = ler_double("Expoente: ");
+                res = potencia(a, b);
+                printf("Resultado = %.2f\n", res);
+                adicionar_historico(historico, &qtd_hist, "Potência", a, b, res);
+                break;
+
+            case 6:
+                a = ler_double("Número: ");
+                res = raiz_quadrada(a, &erro);
+                if (!erro) {
+                    printf("Resultado = %.2f\n", res);
+                    adicionar_historico(historico, &qtd_hist, "Raiz quadrada", a, 0, res);
+                } else printf("Erro: número negativo!\n");
+                break;
+
+            case 7: {
+                int n = ler_int("Número inteiro: ");
+                res = fatorial(n, &erro);
+                if (!erro) {
+                    printf("Resultado = %.0f\n", res);
+                    adicionar_historico(historico, &qtd_hist, "Fatorial", n, 0, res);
+                } else printf("Erro: fatorial inválido!\n");
+                break;
+            }
+
+            case 8: {
+                int n = ler_int("Qtd números: ");
+                double arr[n];
+                for (int i = 0; i < n; i++) arr[i] = ler_double("Valor: ");
+                res = media(arr, n);
+                printf("Média = %.2f\n", res);
+                break;
+            }
+
+            case 9: {
+                int n = ler_int("Qtd números: ");
+                double arr[n];
+                for (int i = 0; i < n; i++) arr[i] = ler_double("Valor: ");
+                res = mediana(arr, n);
+                printf("Mediana = %.2f\n", res);
+                break;
+            }
+
+            case 10: {
+                int n = ler_int("Qtd números: ");
+                double arr[n];
+                for (int i = 0; i < n; i++) arr[i] = ler_double("Valor: ");
+                res = desvio_padrao(arr, n);
+                printf("Desvio padrão = %.2f\n", res);
+                break;
+            }
+
+            case 11: {
+                int n = ler_int("Qtd números: ");
+                double arr[n];
+                for (int i = 0; i < n; i++) arr[i] = ler_double("Valor: ");
+                printf("Máximo = %.2f\n", maximo(arr, n));
+                break;
+            }
+
+            case 12: {
+                int n = ler_int("Qtd números: ");
+                double arr[n];
+                for (int i = 0; i < n; i++) arr[i] = ler_double("Valor: ");
+                printf("Mínimo = %.2f\n", minimo(arr, n));
+                break;
+            }
+
+            case 13: {
+                int x = ler_int("A: ");
+                int y = ler_int("B: ");
+                printf("MDC = %d\nMMC = %d\n", mdc(x, y), mmc(x, y));
+                break;
+            }
+
+            case 14:
+                a = ler_double("Número: ");
+                res = logaritmo(a, &erro);
+                if (!erro) printf("Log = %.4f\n", res);
+                else printf("Erro: log de número <= 0\n");
+                break;
+
+            case 15:
+                a = ler_double("Ângulo em graus: ");
+                printf("sen = %.4f, cos = %.4f\n", seno(a), cosseno(a));
+                res = tangente(a, &erro);
+                if (!erro) printf("tan = %.4f\n", res);
+                else printf("Tangente indefinida.\n");
+                break;
+
+            case 16:
+                a = ler_double("Ângulo: ");
+                printf("%.2f rad = %.2f graus\n", a, rad_para_graus(a));
+                printf("%.2f graus = %.2f rad\n", a, graus_para_rad(a));
+                break;
+
+            case 17: {
+                // Soma de matrizes 2x2 ou 3x3
+                double A[3][3], B[3][3], R[3][3];
+                int n = ler_int("Dimensão (2 ou 3): ");
+                for (int i = 0; i < n; i++)
+                    for (int j = 0; j < n; j++) {
+                        printf("A[%d][%d]: ", i, j);
+                        scanf("%lf", &A[i][j]);
+                        printf("B[%d][%d]: ", i, j);
+                        scanf("%lf", &B[i][j]);
+                    }
+                soma_matriz(A, B, R, n);
+                printf("Resultado:\n");
+                for (int i = 0; i < n; i++) {
+                    for (int j = 0; j < n; j++)
+                        printf("%.2f ", R[i][j]);
+                    printf("\n");
+                }
+                break;
+            }
+
+            case 18: {
+                // Multiplicação de matrizes
+                double A[3][3], B[3][3], R[3][3];
+                int n = ler_int("Dimensão (2 ou 3): ");
+                for (int i = 0; i < n; i++)
+                    for (int j = 0; j < n; j++) {
+                        printf("A[%d][%d]: ", i, j);
+                        scanf("%lf", &A[i][j]);
+                        printf("B[%d][%d]: ", i, j);
+                        scanf("%lf", &B[i][j]);
+                    }
+                mult_matriz(A, B, R, n);
+                printf("Resultado:\n");
+                for (int i = 0; i < n; i++) {
+                    for (int j = 0; j < n; j++)
+                        printf("%.2f ", R[i][j]);
+                    printf("\n");
+                }
+                break;
+            }
+
+            case 19:
+                // Exibe o histórico
+                exibir_historico(historico, qtd_hist);
+                break;
+
+            case 0:
+                printf("Encerrando...\n");
+                break;
+
+            default:
+                printf("Opção inválida!\n");
+        }
+    } while (opcao != 0);
+
+    return 0;
+}
