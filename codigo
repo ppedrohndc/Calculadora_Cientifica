@@ -7,7 +7,7 @@
 
 // Struct para armazenar dados de cada operação
 typedef struct {
-    char tipo[30];     // tipo de operação (ex: "soma", "divisão", etc.)
+    char tipo[30];     // operação (ex: "soma", "divisão", etc.)
     double a, b;       // operandos
     double resultado;  // resultado obtido
     int id;            // identificador único da operação
@@ -26,7 +26,7 @@ double divisao(double a, double b, int *erro) {
 }
 
 /* ========================================================
-   FUNÇÕES AVANÇADAS (matemática geral)
+   FUNÇÕES AVANÇADAS
    ======================================================== */
 
 // Potência
@@ -39,7 +39,7 @@ double raiz_quadrada(double x, int *erro) {
     return sqrt(x);
 }
 
-// Fatorial (limitado para evitar overflow)
+// Fatorial
 double fatorial(int n, int *erro) {
     if (n < 0 || n > 20) { *erro = 1; return 0; }
     *erro = 0;
@@ -55,7 +55,7 @@ double media(double arr[], int n) {
     return soma / n;
 }
 
-// Mediana (com ordenação simples)
+// Mediana 
 double mediana(double arr[], int n) {
     for (int i = 0; i < n - 1; i++)
         for (int j = i + 1; j < n; j++)
@@ -92,24 +92,24 @@ double minimo(double arr[], int n) {
     return m;
 }
 
-// Máximo divisor comum (MDC)
+// Máximo divisor comum 
 int mdc(int a, int b) {
     return (b == 0) ? a : mdc(b, a % b);
 }
 
-// Mínimo múltiplo comum (MMC)
+// Mínimo múltiplo comum 
 int mmc(int a, int b) {
     return (a * b) / mdc(a, b);
 }
 
-// Logaritmo natural (com tratamento)
+// Logaritmo natural 
 double logaritmo(double x, int *erro) {
     if (x <= 0) { *erro = 1; return 0; }
     *erro = 0;
     return log(x);
 }
 
-// Funções trigonométricas (graus → radianos)
+// Funções trigonométricas 
 double seno(double graus) { return sin(graus * M_PI / 180.0); }
 double cosseno(double graus) { return cos(graus * M_PI / 180.0); }
 double tangente(double graus, int *erro) {
